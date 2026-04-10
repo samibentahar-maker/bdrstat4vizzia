@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDR Dashboard – Vizzia</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3a;
+      --accent1: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6584;
+      --accent4: #ffa500;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --sami: #6c63ff;
+      --madeleine: #00d4aa;
+      --etienne: #ff6584;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header .logo {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    header .logo span { color: var(--accent2); }
+    header .badge {
+      background: var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      margin-left: auto;
+    }
+    .container { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+      margin-top: 32px;
+    }
+    /* KPI cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .kpi-card .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .kpi-card .value {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .kpi-card .sub { font-size: 12px; color: var(--muted); }
+    .kpi-card.total .value { color: var(--text); }
+    .kpi-card.done .value { color: var(--accent2); }
+    .kpi-card.sched .value { color: var(--accent1); }
+    .kpi-card.noshow .value { color: var(--accent3); }
+    /* Owner grid */
+    .owner-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .owner-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .owner-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .owner-card.sami::before { background: var(--sami); }
+    .owner-card.madeleine::before { background: var(--madeleine); }
+    .owner-card.etienne::before { background: var(--etienne); }
+    .owner-name {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .owner-total {
+      font-size: 42px;
+      font-weight: 800;
+      margin: 10px 0 16px;
+      line-height: 1;
+    }
+    .owner-card.sami .owner-total { color: var(--sami); }
+    .owner-card.madeleine .owner-total { color: var(--madeleine); }
+    .owner-card.etienne .owner-total { color: var(--etienne); }
+    .stat-rows { display: flex; flex-direction: column; gap: 8px; }
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .stat-label { color: var(--muted); width: 90px; flex-shrink: 0; }
+    .stat-bar-wrap {
+      flex: 1;
+      background: var(--border);
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .stat-bar { height: 100%; border-radius: 4px; }
+    .stat-bar.completed { background: var(--accent2); }
+    .stat-bar.scheduled { background: var(--accent1); }
+    .stat-bar.noshow { background: var(--accent3); }
+    .stat-bar.canceled { background: var(--accent4); }
+    .stat-num { width: 30px; text-align: right; font-weight: 600; }
+    /* Charts grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+    }
+    .chart-card h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 18px;
+    }
+    .chart-card canvas { max-height: 280px; }
+    /* Pills */
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill.completed { background: rgba(0,212,170,0.15); color: var(--accent2); }
+    .pill.scheduled { background: rgba(108,99,255,0.15); color: var(--accent1); }
+    .pill.noshow { background: rgba(255,101,132,0.15); color: var(--accent3); }
+    .pill.canceled { background: rgba(255,165,0,0.15); color: var(--accent4); }
+    /* Responsive */
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .owner-grid { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .updated {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 32px;
+      padding-bottom: 32px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">BDR Dashboard <span>Vizzia</span></div>
+  <div class="badge">Données HubSpot • Mis à jour le 10 avril 2026</div>
+</header>
+
+<div class="container">
+
+  <!-- KPI globaux -->
+  <div class="section-title">Vue d'ensemble</div>
+  <div class="kpi-grid">
+    <div class="kpi-card total">
+      <div class="label">Meetings totaux</div>
+      <div class="value">293</div>
+      <div class="sub">Madeleine + Etienne + Sami</div>
+    </div>
+    <div class="kpi-card done">
+      <div class="label">Complétés</div>
+      <div class="value">140</div>
+      <div class="sub">47,8% du total</div>
+    </div>
+    <div class="kpi-card sched">
+      <div class="label">Planifiés</div>
+      <div class="value">105</div>
+      <div class="sub">35,8% du total</div>
+    </div>
+    <div class="kpi-card noshow">
+      <div class="label">No-show</div>
+      <div class="value">27</div>
+      <div class="sub">9,2% du total</div>
+    </div>
+  </div>
+
+  <!-- Par BDR -->
+  <div class="section-title">Par BDR</div>
+  <div class="owner-grid">
+
+    <!-- Sami -->
+    <div class="owner-card sami">
+      <div class="owner-name">Sami Bentahar</div>
+      <div class="owner-total">124</div>
+      <div class="stat-rows">
+        <div class="stat-row">
+          <span class="stat-label">Complétés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar completed" style="width:50.8%"></div></div>
+          <span class="stat-num">63</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Planifiés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar scheduled" style="width:32.3%"></div></div>
+          <span class="stat-num">40</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">No-show</span>
+          <div class="stat-bar-wrap"><div class="stat-bar noshow" style="width:10.5%"></div></div>
+          <span class="stat-num">13</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Annulés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar canceled" style="width:0.8%"></div></div>
+          <span class="stat-num">1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Madeleine -->
+    <div class="owner-card madeleine">
+      <div class="owner-name">Madeleine Coupey</div>
+      <div class="owner-total">89</div>
+      <div class="stat-rows">
+        <div class="stat-row">
+          <span class="stat-label">Complétés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar completed" style="width:52.8%"></div></div>
+          <span class="stat-num">47</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Planifiés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar scheduled" style="width:31.5%"></div></div>
+          <span class="stat-num">28</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">No-show</span>
+          <div class="stat-bar-wrap"><div class="stat-bar noshow" style="width:7.9%"></div></div>
+          <span class="stat-num">7</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Annulés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar canceled" style="width:7.9%"></div></div>
+          <span class="stat-num">7</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Etienne -->
+    <div class="owner-card etienne">
+      <div class="owner-name">Etienne Bonelli</div>
+      <div class="owner-total">80</div>
+      <div class="stat-rows">
+        <div class="stat-row">
+          <span class="stat-label">Complétés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar completed" style="width:37.5%"></div></div>
+          <span class="stat-num">30</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Planifiés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar scheduled" style="width:46.3%"></div></div>
+          <span class="stat-num">37</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">No-show</span>
+          <div class="stat-bar-wrap"><div class="stat-bar noshow" style="width:8.8%"></div></div>
+          <span class="stat-num">7</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Annulés</span>
+          <div class="stat-bar-wrap"><div class="stat-bar canceled" style="width:2.5%"></div></div>
+          <span class="stat-num">2</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-title">Analyses</div>
+  <div class="charts-grid">
+
+    <div class="chart-card">
+      <h3>Répartition par statut (global)</h3>
+      <canvas id="donutChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Meetings par BDR</h3>
+      <canvas id="barBdrChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Évolution mensuelle – Meetings complétés</h3>
+      <canvas id="lineChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Taux de complétion par BDR</h3>
+      <canvas id="completionChart"></canvas>
+    </div>
+
+  </div>
+
+  <div class="updated">Données extraites directement de HubSpot • Filtré sur les owners : Sami Bentahar, Madeleine Coupey, Etienne Bonelli</div>
+</div>
+
+<script>
+const COLORS = {
+  sami:      '#6c63ff',
+  madeleine: '#00d4aa',
+  etienne:   '#ff6584',
+  completed: '#00d4aa',
+  scheduled: '#6c63ff',
+  noshow:    '#ff6584',
+  canceled:  '#ffa500',
+  other:     '#4a5568',
+};
+
+const defaults = {
+  responsive: true,
+  plugins: {
+    legend: { labels: { color: '#8892a4', font: { size: 12 } } },
+    tooltip: { backgroundColor: '#1a1d27', borderColor: '#2a2d3a', borderWidth: 1, titleColor: '#e2e8f0', bodyColor: '#8892a4' }
+  }
+};
+
+// 1. Donut – répartition globale
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Complétés', 'Planifiés', 'No-show', 'Annulés', 'Autres'],
+    datasets: [{
+      data: [140, 105, 27, 10, 11],
+      backgroundColor: [COLORS.completed, COLORS.scheduled, COLORS.noshow, COLORS.canceled, COLORS.other],
+      borderColor: '#1a1d27',
+      borderWidth: 3,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    ...defaults,
+    cutout: '68%',
+    plugins: {
+      ...defaults.plugins,
+      legend: { position: 'right', labels: { color: '#8892a4', font: { size: 12 }, padding: 16 } }
+    }
+  }
+});
+
+// 2. Bar – meetings par BDR et statut
+new Chart(document.getElementById('barBdrChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Sami Bentahar', 'Madeleine Coupey', 'Etienne Bonelli'],
+    datasets: [
+      { label: 'Complétés',  data: [63, 47, 30], backgroundColor: COLORS.completed, borderRadius: 4 },
+      { label: 'Planifiés',  data: [40, 28, 37], backgroundColor: COLORS.scheduled, borderRadius: 4 },
+      { label: 'No-show',    data: [13,  7,  7], backgroundColor: COLORS.noshow,    borderRadius: 4 },
+      { label: 'Annulés',    data: [ 1,  7,  2], backgroundColor: COLORS.canceled,  borderRadius: 4 },
+    ]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      x: { stacked: true, ticks: { color: '#8892a4' }, grid: { color: '#2a2d3a' } },
+      y: { stacked: true, ticks: { color: '#8892a4' }, grid: { color: '#2a2d3a' } }
+    },
+    plugins: { ...defaults.plugins }
+  }
+});
+
+// 3. Line – évolution mensuelle des meetings complétés
+// Sami: fév=6, mar=28, avr=28, mai=1
+// Madeleine: fév=1, mar=12, avr=34, mai=0
+// Etienne: mar=14, avr=14, mai=2
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: ['Fév 2026', 'Mars 2026', 'Avr 2026', 'Mai 2026'],
+    datasets: [
+      {
+        label: 'Sami Bentahar',
+        data: [6, 28, 28, 1],
+        borderColor: COLORS.sami,
+        backgroundColor: COLORS.sami + '22',
+        tension: 0.4, fill: true, pointRadius: 5, pointHoverRadius: 7,
+      },
+      {
+        label: 'Madeleine Coupey',
+        data: [1, 12, 34, 0],
+        borderColor: COLORS.madeleine,
+        backgroundColor: COLORS.madeleine + '22',
+        tension: 0.4, fill: true, pointRadius: 5, pointHoverRadius: 7,
+      },
+      {
+        label: 'Etienne Bonelli',
+        data: [0, 14, 14, 2],
+        borderColor: COLORS.etienne,
+        backgroundColor: COLORS.etienne + '22',
+        tension: 0.4, fill: true, pointRadius: 5, pointHoverRadius: 7,
+      }
+    ]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      x: { ticks: { color: '#8892a4' }, grid: { color: '#2a2d3a' } },
+      y: { ticks: { color: '#8892a4' }, grid: { color: '#2a2d3a' }, beginAtZero: true }
+    }
+  }
+});
+
+// 4. Horizontal bar – taux de complétion
+new Chart(document.getElementById('completionChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Sami Bentahar', 'Madeleine Coupey', 'Etienne Bonelli'],
+    datasets: [{
+      label: 'Taux de complétion (%)',
+      data: [
+        Math.round(63/124*100),  // 50.8%
+        Math.round(47/89*100),   // 52.8%
+        Math.round(30/80*100),   // 37.5%
+      ],
+      backgroundColor: [COLORS.sami, COLORS.madeleine, COLORS.etienne],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    ...defaults,
+    indexAxis: 'y',
+    scales: {
+      x: {
+        ticks: { color: '#8892a4', callback: v => v + '%' },
+        grid: { color: '#2a2d3a' },
+        max: 100
+      },
+      y: { ticks: { color: '#8892a4' }, grid: { display: false } }
+    },
+    plugins: {
+      ...defaults.plugins,
+      legend: { display: false },
+      tooltip: {
+        ...defaults.plugins.tooltip,
+        callbacks: { label: ctx => ` ${ctx.parsed.x}%` }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
