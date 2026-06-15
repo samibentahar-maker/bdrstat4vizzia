@@ -1,0 +1,34 @@
+{
+  "name": "bdrstat-mcp-server",
+  "version": "1.0.0",
+  "description": "A minimal TypeScript MCP (Model Context Protocol) server starter using the stdio transport.",
+  "type": "module",
+  "bin": {
+    "bdrstat-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4"
+  }
+}
